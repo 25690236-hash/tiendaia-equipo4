@@ -9,6 +9,8 @@ from contextlib import asynccontextmanager
 import pika
 import redis
 from fastapi import FastAPI, Query
+from fastapi import Depends
+from seguridad import requiere_servicio
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
