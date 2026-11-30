@@ -159,7 +159,20 @@ def registrar_servicio(
         "api_key": clave,
         "aviso": "Guárdela ahora: no se puede volver a consultar"
     }
+@app.delete("/auth/servicios/{servicio}", status_code=204)
+def revocar_servicio(
+    servicio: str,
+    _=Depends(requiere_admin)
+):
+    cursor = DB.execute(
+        "DELETE FROM servicios WHERE servicio=?",
+        (servicio,)
+    )
 
+    if cursor.rowcount == 0:
+        raise HTTPException(404, "El servicio no existe")
+
+    DB.commit()
 
 @app.get("/auth/validar-clave")
 def validar_clave(
