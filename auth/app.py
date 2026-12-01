@@ -1,4 +1,5 @@
 """Auth-Service de TiendaIA (Laboratorio 6)."""
+
 import hashlib
 import hmac
 import os
@@ -11,6 +12,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
+
 # Configuración
 JWT_SECRET = os.getenv("JWT_SECRET", "")
 if len(JWT_SECRET) < 32:
@@ -18,7 +20,7 @@ if len(JWT_SECRET) < 32:
 
 DB = sqlite3.connect(
     os.getenv("AUTH_DB", "/data/auth.db"),
-    check_same_thread=False
+    check_same_thread=False,
 )
 
 DB.executescript("""
@@ -38,7 +40,7 @@ def hash_contrasena(contrasena: str, sal: str) -> str:
         "sha256",
         contrasena.encode(),
         bytes.fromhex(sal),
-        200_000
+        200_000,
     ).hex()
 
 
@@ -47,7 +49,7 @@ def crear_usuario(usuario: str, contrasena: str, roles: list[str]):
     sal = secrets.token_hex(16)
     DB.execute(
         "INSERT OR REPLACE INTO usuarios VALUES (?,?,?,?)",
-        (usuario, sal, hash_contrasena(contrasena, sal), ",".join(roles))
+        (usuario, sal, hash_contrasena(contrasena, sal), ",".join(roles)),
     )
     DB.commit()
 
@@ -59,14 +61,14 @@ if os.getenv("ADMIN_PASSWORD"):
 
 # Autorización
 def requiere_admin(
-    cred: HTTPAuthorizationCredentials = Depends(bearer)
+    cred: HTTPAuthorizationCredentials = Depends(bearer),
 ):
     """Exige un JWT válido con el rol admin."""
     try:
         datos = jwt.decode(
             cred.credentials,
             JWT_SECRET,
-            algorithms=["HS256"]
+            algorithms=["HS256"],
         )
     except jwt.PyJWTError:
         raise HTTPException(401, "Token inválido o expirado")
@@ -102,12 +104,12 @@ def salud():
 def login(d: Login):
     fila = DB.execute(
         "SELECT sal, hash, roles FROM usuarios WHERE usuario=?",
-        (d.usuario,)
+        (d.usuario,),
     ).fetchone()
 
     if not fila or not hmac.compare_digest(
         hash_contrasena(d.contrasena, fila[0]),
-        fila[1]
+        fila[1],
     ):
         raise HTTPException(401, "Usuario o contraseña incorrectos")
 
@@ -115,23 +117,23 @@ def login(d: Login):
         {
             "sub": d.usuario,
             "roles": fila[2].split(","),
-            "exp": int(time.time()) + 30 * 60
+            "exp": int(time.time()) + 30 * 60,
         },
         JWT_SECRET,
-        algorithm="HS256"
+        algorithm="HS256",
     )
 
     return {
         "access_token": token,
         "token_type": "bearer",
-        "expira_en_s": 1800
+        "expira_en_s": 1800,
     }
 
 
 @app.post("/auth/usuarios", status_code=201)
 def registrar_usuario(
     u: UsuarioIn,
-    _=Depends(requiere_admin)
+    _=Depends(requiere_admin),
 ):
     crear_usuario(u.usuario, u.contrasena, u.roles)
     return {"usuario": u.usuario, "roles": u.roles}
@@ -140,7 +142,7 @@ def registrar_usuario(
 @app.post("/auth/servicios", status_code=201)
 def registrar_servicio(
     s: ServicioIn,
-    _=Depends(requiere_admin)
+    _=Depends(requiere_admin),
 ):
     clave = "tia_" + secrets.token_urlsafe(32)
 
@@ -149,21 +151,37 @@ def registrar_servicio(
         (
             s.servicio,
             hashlib.sha256(clave.encode()).hexdigest(),
-            time.time()
-        )
+            time.time(),
+        ),
     )
     DB.commit()
 
     return {
         "servicio": s.servicio,
         "api_key": clave,
-        "aviso": "Guárdela ahora: no se puede volver a consultar"
+        "aviso": "Guárdela ahora: no se puede volver a consultar",
     }
+
+
+@app.delete("/auth/servicios/{servicio}", status_code=204)
+def revocar_servicio(
+    servicio: str,
+    _=Depends(requiere_admin),
+):
+    cursor = DB.execute(
+        "DELETE FROM servicios WHERE servicio=?",
+        (servicio,),
+    )
+
+    if cursor.rowcount == 0:
+        raise HTTPException(404, "El servicio no existe")
+
+    DB.commit()
 
 
 @app.get("/auth/validar-clave")
 def validar_clave(
-    x_api_key: str | None = Header(default=None)
+    x_api_key: str | None = Header(default=None),
 ):
     if not x_api_key:
         raise HTTPException(401, "API Key requerida")
@@ -172,7 +190,7 @@ def validar_clave(
 
     fila = DB.execute(
         "SELECT servicio FROM servicios WHERE hash_clave=?",
-        (h,)
+        (h,),
     ).fetchone()
 
     if not fila:
