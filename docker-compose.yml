@@ -192,6 +192,8 @@ services:
       <<: *construir
       args:
         SERVICIO: gateway
+    ports:
+      - "8080:8000"    
     environment:
       CORS_ORIGINS: "*"
       IA_URL: ${IA_URL:-http://ia:8000}
