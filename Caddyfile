@@ -1,0 +1,6 @@
+# Lab. 7: HTTPS delante del perímetro del Lab. 5
+{$DOMINIO:localhost} {
+    reverse_proxy web:80
+    header Strict-Transport-Security "max-age=31536000"
+    header -Server
+}
