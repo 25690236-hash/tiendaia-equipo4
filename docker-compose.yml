@@ -1,4 +1,4 @@
-# TiendaIA - Laboratorio 6
+# TiendaIA - Laboratorio 7
 
 # Configuración reutilizable de los microservicios
 x-servicio: &servicio
@@ -62,6 +62,11 @@ services:
         SERVICIO: clientes
     environment:
       DATABASE_URL: mysql+pymysql://tienda:${MYSQL_PASSWORD}@mysql:3306/tienda
+      CLAVE_DATOS_FILE: /run/secrets/clave_datos
+      CLAVE_INDICE_FILE: /run/secrets/clave_indice
+    secrets:
+      - clave_datos
+      - clave_indice
     depends_on:
       mysql:
         condition: service_healthy
@@ -193,7 +198,7 @@ services:
       args:
         SERVICIO: gateway
     ports:
-      - "8080:8000"    
+      - "8080:8000"
     environment:
       CORS_ORIGINS: "*"
       IA_URL: ${IA_URL:-http://ia:8000}
@@ -276,3 +281,9 @@ networks:
   interna:
   publica:
   gestion:
+
+secrets:
+  clave_datos:
+    file: ./secretos/clave_datos.txt
+  clave_indice:
+    file: ./secretos/clave_indice.txt
